@@ -14,7 +14,9 @@ defined( 'ABSPATH' ) || exit;
  * - POST claim      { types, affinity, worker: { id, capabilities, agent } }  A batch of units and its lease.
  * - POST renew      { lease, progress: { unit_id: 0..1 } }           Extends the lease, records progress.
  * - POST checkpoint { lease, unit_id, epoch, sequence, checkpoint }
+ * @uploads-begin
  * - POST artifact   multipart: lease, unit_id, epoch, key, sha256, file
+ * @uploads-end
  * - POST complete   { lease, results: [ { unit_id, epoch, completion_id, result } ] }
  * - POST fail       { lease, unit_id, epoch, error, retry }
  * - POST release    { lease, units: [ { unit_id, epoch } ] }         Gives back units of a closing page at once.
@@ -68,7 +70,9 @@ final class Rest {
 			'/claim'      => array( 'POST', $worker, array( $this, 'claim' ), array( 'types' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'required' => true ) ) ),
 			'/renew'      => array( 'POST', $worker, array( $this, 'renew' ), array( 'lease' => $lease ) ),
 			'/checkpoint' => array( 'POST', $worker, array( $this, 'checkpoint' ), $unit + array( 'lease' => $lease, 'sequence' => array( 'type' => 'integer', 'minimum' => 1, 'required' => true ) ) ),
+			// @uploads-begin
 			'/artifact'   => array( 'POST', $worker, array( $this, 'artifact' ), $unit + array( 'lease' => $lease, 'key' => array( 'type' => 'string', 'required' => true ), 'sha256' => array( 'type' => 'string', 'required' => true, 'pattern' => '^[a-fA-F0-9]{64}$' ) ) ),
+			// @uploads-end
 			'/complete'   => array( 'POST', $worker, array( $this, 'complete' ), array( 'lease' => $lease, 'results' => array( 'type' => 'array', 'required' => true, 'maxItems' => 500 ) ) ),
 			'/fail'       => array( 'POST', $worker, array( $this, 'fail' ), $unit + array( 'lease' => $lease, 'error' => array( 'type' => 'string', 'default' => '' ), 'retry' => array( 'type' => 'boolean', 'default' => true ) ) ),
 			'/release'    => array( 'POST', $worker, array( $this, 'release' ), array( 'lease' => $lease, 'units' => array( 'type' => 'array', 'required' => true, 'maxItems' => 500 ) ) ),
@@ -199,6 +203,7 @@ final class Rest {
 		return $this->kit->queue()->checkpoint( wp_get_current_user(), (string) $request['lease'], (int) $request['unit_id'], (int) $request['epoch'], (int) $request['sequence'], $json['checkpoint'] );
 	}
 
+	// @uploads-begin
 	/** Receives an artifact. */
 	public function artifact( \WP_REST_Request $request ) {
 		$files = $request->get_file_params();
@@ -210,6 +215,7 @@ final class Rest {
 
 		return $this->kit->queue()->attach( wp_get_current_user(), (string) $request['lease'], (int) $request['unit_id'], (int) $request['epoch'], (string) $request['key'], (string) $file['tmp_name'], (string) $request['sha256'], (string) ( $file['type'] ?? '' ) );
 	}
+	// @uploads-end
 
 	/** Receives results. */
 	public function complete( \WP_REST_Request $request ) {

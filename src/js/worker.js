@@ -459,6 +459,7 @@ export function serve( { runners } ) {
 				return receipt;
 			},
 
+			// @uploads-begin
 			async upload( key, data, type = 'application/octet-stream' ) {
 				signal.throwIfAborted();
 				const blob = data instanceof Blob ? data : new Blob( [ data ], { type } );
@@ -485,6 +486,7 @@ export function serve( { runners } ) {
 					}
 				}
 			},
+			// @uploads-end
 
 			progress( fraction, text = '' ) {
 				state.progress.set( unit.id, Math.max( 0, Math.min( 1, Number( fraction ) || 0 ) ) );

@@ -387,7 +387,7 @@ final class Queue {
 
 		// One request plans a job at a time: the others move on (two of them inserting the same units
 		// could deadlock, and the work would be done twice).
-		$lock = 'ww_' . md5( $this->prefix . '_plan_' . $job_id );
+		$lock = $this->prefix . '_' . md5( 'plan_' . $job_id );
 		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) {
 			return false;
 		}
@@ -468,7 +468,7 @@ final class Queue {
 		$locks = array();
 		foreach ( $types as $i => $type ) {
 			if ( $this->option( $type, 'max_leased' ) || $this->option( $type, 'rate_limit' ) ) {
-				$lock = 'ww_' . md5( $this->prefix . '_claim_' . $type );
+				$lock = $this->prefix . '_' . md5( 'claim_' . $type );
 				if ( 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 5 )', $lock ) ) ) {
 					$locks[] = $lock;
 				} else {
@@ -812,6 +812,7 @@ final class Queue {
 		);
 	}
 
+	// @uploads-begin
 	/** Records an uploaded artifact for a leased unit. */
 	public function attach( \WP_User $user, string $token, int $unit_id, int $epoch, string $key, string $file, string $sha256, string $mime ) {
 		global $wpdb;
@@ -872,6 +873,7 @@ final class Queue {
 			'sha256' => $stored['sha256'],
 		);
 	}
+	// @uploads-end
 
 	/** Returns the artifacts kept by a checkpoint of a unit. */
 	private function kept_artifacts( int $unit_id ): array {

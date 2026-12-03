@@ -24,7 +24,7 @@ final class Kit {
 	/**
 	 * Kit release.
 	 */
-	const VERSION = '1.1.0';
+	const VERSION = '1.2.0';
 
 	/** @var array */
 	private $config;
@@ -55,18 +55,25 @@ final class Kit {
 	 *     @type string $rest_namespace    REST namespace. Default `<id>-worker/v1`.
 	 *     @type string $cli_command       WP-CLI command. Default `<id>-worker`, false to disable.
 	 *     @type string $hook_prefix       Prefix of the action hooks. Default `<id with _>_worker_`.
+	 *     @type string $prefix            Prefix of everything the kit stores: tables, options, transients and cron
+	 *                                     hooks (lowercase letters, digits, `_`). Default `ww_<id>_<hash>`. Set it
+	 *                                     to a prefix of your plugin (e.g. `my_plugin_ww`) where stored names must
+	 *                                     start with it, as on WordPress.org. Choose it before the first release:
+	 *                                     changing it later leaves the previous tables and options behind.
 	 *     @type string $capability        Capability needed to run browser workers. Default `manage_options`.
 	 *     @type string $manage_capability Capability needed to see and control all jobs (owners always can
 	 *                                     control their own). Default `manage_options`.
 	 *     @type int    $prune_days        Finished jobs are deleted after this many days. Default 30, 0 to keep.
+	 * @uploads-begin
 	 *     @type int    $max_upload        Maximum artifact size in bytes. Default 64 MB.
 	 *     @type string $staging_dir       Folder for the uploaded files, ideally outside the web root (e.g.
 	 *                                     `dirname( ABSPATH, 2 ) . '/storage'` on Bedrock). Default: the uploads folder.
 	 *     @type bool   $private_files     True when the outputs must never be reachable over the web (documents,
 	 *                                     private media...): uploads are refused while `staging_dir` is inside the
 	 *                                     WordPress tree. Default false (outputs published anyway, e.g. optimized images).
+	 * @uploads-end
 	 * }
-	 * @throws \InvalidArgumentException Without a valid ID.
+	 * @throws \InvalidArgumentException Without a valid ID, or with an invalid prefix.
 	 */
 	public function __construct( array $config ) {
 		$id = (string) ( $config['id'] ?? '' );
@@ -84,6 +91,7 @@ final class Kit {
 				'capability'        => 'manage_options',
 				'manage_capability' => 'manage_options',
 				'prune_days'        => 30,
+				'prefix'            => '',
 				'max_upload'        => 64 * MB_IN_BYTES,
 				'staging_dir'       => '',
 				'private_files'     => false,
@@ -91,8 +99,16 @@ final class Kit {
 			$config
 		);
 
-		// Readable and short, unique per ID: e.g. `ww_myplugin_1a2b3c`.
-		$this->prefix  = 'ww_' . substr( str_replace( '-', '', $id ), 0, 12 ) . '_' . substr( md5( $id ), 0, 6 );
+		// Readable and short, unique per ID: e.g. `ww_myplugin_1a2b3c`. A host plugin may give its own.
+		$this->prefix = 'ww_' . substr( str_replace( '-', '', $id ), 0, 12 ) . '_' . substr( md5( $id ), 0, 6 );
+
+		if ( '' !== (string) $this->config['prefix'] ) {
+			if ( ! preg_match( '/^[a-z][a-z0-9_]{2,31}$/', (string) $this->config['prefix'] ) ) {
+				throw new \InvalidArgumentException( 'The prefix of the WASM worker kit may only contain lowercase letters, digits and underscores (3 to 32 characters).' );
+			}
+			$this->prefix = (string) $this->config['prefix'];
+		}
+
 		$this->schema  = new Schema( $this->prefix );
 		$this->storage = new Storage( $this->prefix, (int) $this->config['max_upload'], (string) $this->config['staging_dir'], (bool) $this->config['private_files'] );
 		$this->queue   = new Queue( $this->schema, $this->storage, $this->prefix, (string) $this->config['hook_prefix'] );
@@ -482,6 +498,7 @@ final class Kit {
 		$this->schema->drop();
 		delete_option( $this->prefix . '_roles' );
 		delete_option( $this->prefix . '_paused_types' );
+		delete_option( $this->prefix . '_staging_key' );
 
 		// Transients (worker registry, scan positions) and the cron events of repeatable jobs not registered now.
 		$like = $wpdb->esc_like( '_transient_' . $this->prefix . '_' ) . '%';

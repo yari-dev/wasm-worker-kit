@@ -532,4 +532,20 @@ $a->uninstall();
 $b->uninstall();
 expect( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $units ) ), 'tables dropped' );
 
+// A host plugin may choose the prefix of the stored names.
+$prefixed = new KitTestA\Worker\Kit( array( 'id' => 'kit-test-p', 'prefix' => 'kit_test_p_ww' ) );
+$prefixed->install();
+expect( $wpdb->prefix . 'kit_test_p_ww_jobs' === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'kit_test_p_ww_jobs' ) ) ), 'the tables use the prefix of the host plugin' );
+expect( false !== get_option( 'kit_test_p_ww_schema' ), 'the options use the prefix of the host plugin' );
+$prefixed->uninstall();
+expect( null === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'kit_test_p_ww_jobs' ) ) ), 'uninstall removes the prefixed tables' );
+
+$invalid = null;
+try {
+	new KitTestA\Worker\Kit( array( 'id' => 'kit-test-p', 'prefix' => 'Bad-Prefix' ) );
+} catch ( InvalidArgumentException $e ) {
+	$invalid = $e;
+}
+expect( $invalid instanceof InvalidArgumentException, 'an invalid prefix is refused' );
+
 echo 'All ' . $GLOBALS['ww_checks'] . " checks passed.\n";

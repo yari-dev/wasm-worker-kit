@@ -183,7 +183,8 @@ Events: `job_created`, `job_completed`, `job_failed`, `job_cancelled`, `unit_com
 
 Kit settings: `id` (required), `rest_namespace` (`<id>-worker/v1`), `cli_command` (`<id>-worker`),
 `capability` (who may run workers, `manage_options`), `manage_capability` (who sees and controls all jobs and
-the metrics), `prune_days` (30), `max_upload` (64 MB), `staging_dir` (uploads folder), `private_files` (false).
+the metrics), `prune_days` (30), `max_upload` (64 MB), `staging_dir` (uploads folder), `private_files` (false),
+`prefix` (of the tables, options, transients and cron hooks; `ww_<id>_<hash>`).
 Extra roles can be allowed with `save_allowed_roles()` from your own settings screen.
 
 ## Runners (JS)
@@ -313,6 +314,20 @@ Deliberately not included, because WordPress plugins cannot rely on it or do not
   outputs published anyway (optimized images), not for documents. A job's staged files are deleted when it
   completes without failed units (task option `keep_artifacts` keeps them until the job is pruned).
 
+## Plugins for WordPress.org
+
+Two things the plugin review asks for are opt-in, so that existing plugins keep their data:
+
+- **Stored names start with your prefix.** Pass `'prefix' => 'my_plugin_ww'` to the kit: its tables, options,
+  transients and cron hooks then start with it instead of `ww_`. Choose it before your first release, as
+  changing it later leaves the previous tables and options behind.
+- **No code writing uploaded files, unless you need it.** If your results are JSON only, copy the kit with
+  `node tools/vendor.mjs ... --no-uploads`: the copy has no `artifact` route, no staging folder and no
+  `upload()` in the runners.
+
+The kit never reads the keys and salts of WordPress: the random part of the staging folder name is stored in
+an option.
+
 ## Tests
 
 ```bash
@@ -322,7 +337,9 @@ wp eval-file tests/smoke.php /tmp/kit-a /tmp/kit-b
 npm test
 ```
 
-`smoke.php`: 141 checks of the PHP side (the lease fence and late writes, releases, uploads, checkpoints, planning,
+`npm test` also copies the kit with and without `--no-uploads` and checks both copies.
+
+`smoke.php`: 145 checks of the PHP side (the lease fence and late writes, releases, uploads, checkpoints, planning,
 starvation, two kit copies side by side, scheduling, limits, dependencies, stages, groups, affinity, job data,
 finalization as the owner, repeatable jobs, metrics, events and uninstall). `npm test`: the browser runtime in
 Node against a fake server (both runner styles, affinity, statuses, credentials, direct runs, release on

@@ -31,7 +31,7 @@ export interface UnitContext<Input = unknown, Checkpoint = unknown, Engine = unk
 	unit: { id: number; key: string; jobId: number } | null;
 	/** Saves a point to resume from; keeps the files uploaded so far. */
 	checkpoint( data: Checkpoint ): Promise<{ sequence: number; duplicate: boolean }>;
-	/** Uploads a file for this unit (checksum computed and checked). */
+	/** Uploads a file for this unit (checksum computed and checked). Absent from a copy made with `--no-uploads`. */
 	upload( key: string, data: Blob | ArrayBuffer | ArrayBufferView, type?: string ): Promise<ArtifactReceipt>;
 	/** Reports progress (0 to 1): shown on the page, sent to the server with the renewals. */
 	progress( fraction: number, text?: string ): void;

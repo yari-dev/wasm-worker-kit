@@ -83,8 +83,7 @@ final class Storage {
 			return new \WP_Error( 'ww_staging_public', __( 'This plugin stores private files: set its staging_dir to a folder outside the web root.', 'wasm-worker' ), array( 'status' => 500 ) );
 		}
 
-		$secret = substr( hash_hmac( 'sha256', $this->prefix, wp_salt( 'auth' ) ), 0, 16 );
-		$root   = $base . '/' . $this->prefix . '-' . $secret;
+		$root = $base . '/' . $this->prefix . '-' . $this->key( $base );
 
 		if ( ! is_dir( $root ) ) {
 			if ( ! wp_mkdir_p( $root ) ) {
@@ -98,6 +97,33 @@ final class Storage {
 		}
 
 		return $root;
+	}
+
+	/**
+	 * Returns the random part of the staging folder name, created once and stored in an option. It does not
+	 * derive from the keys and salts of WordPress, which are for authentication only. A folder created by an
+	 * earlier release of the kit (which named it differently) is kept: its name is adopted.
+	 */
+	private function key( string $base ): string {
+		$option = $this->prefix . '_staging_key';
+		$key    = get_option( $option );
+
+		if ( is_string( $key ) && preg_match( '/^[a-f0-9]{16}$/', $key ) ) {
+			return $key;
+		}
+
+		$key = bin2hex( random_bytes( 8 ) );
+
+		foreach ( (array) glob( $base . '/' . $this->prefix . '-*', GLOB_ONLYDIR ) as $existing ) {
+			if ( preg_match( '/-([a-f0-9]{16})$/', (string) $existing, $matches ) ) {
+				$key = $matches[1];
+				break;
+			}
+		}
+
+		update_option( $option, $key, false );
+
+		return $key;
 	}
 
 	/** Moves an uploaded file into the staging folder after checking its size and hash. */

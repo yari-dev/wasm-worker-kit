@@ -9,7 +9,9 @@ namespace WasmWorker;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Table names come from Schema, fences are prepared.
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from Schema, fences are prepared.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The queue's own tables: no WordPress API reads them, and a cached row would be stale at once (leases, states).
+// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Lists of placeholders are built at run time and their values are spread into prepare().
 
 /**
  * The database is the authority. A browser works on units it leased: a batch of units shares one secret
@@ -144,7 +146,7 @@ final class Queue {
 
 	/** Fires an action of this queue, e.g. `my_plugin_worker_job_completed`. */
 	private function emit( string $event, ...$args ) {
-		do_action( $this->hooks . $event, ...$args );
+		do_action( $this->hooks . $event, ...$args ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- $this->hooks is the host plugin's own prefix.
 	}
 
 	/* Task types paused for maintenance. */

@@ -24,7 +24,7 @@ final class Kit {
 	/**
 	 * Kit release.
 	 */
-	const VERSION = '1.2.0';
+	const VERSION = '1.2.1';
 
 	/** @var array */
 	private $config;
@@ -502,7 +502,7 @@ final class Kit {
 
 		// Transients (worker registry, scan positions) and the cron events of repeatable jobs not registered now.
 		$like = $wpdb->esc_like( '_transient_' . $this->prefix . '_' ) . '%';
-		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM $wpdb->options WHERE option_name LIKE %s", $like ) ) as $option ) {
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM $wpdb->options WHERE option_name LIKE %s", $like ) ) as $option ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- On uninstall: this kit's transients by prefix, which no WordPress API lists.
 			delete_transient( substr( $option, strlen( '_transient_' ) ) );
 		}
 

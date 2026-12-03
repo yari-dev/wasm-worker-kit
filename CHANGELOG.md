@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- No Plugin Check warnings in a vendored copy: the queries on the kit's own tables (direct, uncached by design), the table names and run-time placeholder lists in them, and the host-prefixed hook names carry their reasons as PHP_CodeSniffer annotations. No change in behaviour.
+
 ## 1.2.0
 
 - `vendor.mjs --no-uploads` makes a copy without file uploads: no `artifact` route, no staging folder, no `upload()` in the runners. For plugins with JSON results only, which must not ship code that writes uploaded files (WordPress.org plugin review).

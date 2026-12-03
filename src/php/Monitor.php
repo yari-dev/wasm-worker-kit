@@ -9,7 +9,8 @@ namespace WasmWorker;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names come from Schema.
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from Schema.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The queue's own tables: no WordPress API reads them, and a cached row would be stale at once (leases, states).
 
 /**
  * Read-only views for dashboards and monitoring, plus the list of the workers seen recently.

@@ -9,6 +9,9 @@ namespace WasmWorker;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from Schema.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The queue's own tables: no WordPress API reads them, and a cached row would be stale at once (leases, states).
+
 /**
  * Iterates over the unit results without loading a large job in memory at once.
  */
